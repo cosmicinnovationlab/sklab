@@ -1,501 +1,338 @@
-"use client";
+'use client';
 
-import { useEffect, useRef, useState } from "react";
-import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+/*
+  SK Art – Dehri On Sone  |  app/page.js
+  Needs:  npm i framer-motion
+  Also put page.module.css next to this file.
+  Shop photos expected in /public/images as .jpeg (see SHOP below).
+*/
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "800"] });
-const body = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "700"] });
+import { useState } from 'react';
+import { motion, useScroll, useSpring, useTransform, useMotionValue } from 'framer-motion';
+import { Bricolage_Grotesque, DM_Sans } from 'next/font/google';
+import s from './page.module.css';
 
-/* ------------------------------------------------------------------ */
-/*  EDIT THESE: contact details                                        */
-/* ------------------------------------------------------------------ */
-const PHONE_DISPLAY = "+91 XXXXX XXXXX"; // <- asli number yahan daalein
-const PHONE_WA = "91XXXXXXXXXX"; // <- WhatsApp number (country code ke saath, bina +)
-const ADDRESS = "Station Road, Chuna Bhatta ke paas, Jakhi Nigha, Dehri, Bihar 821305";
-const MAPS_URL =
-  "https://www.google.com/maps/search/?api=1&query=" +
-  encodeURIComponent("SK Art Station Road Near Chuna Bhatta Jakhi Nigha Dehri Bihar 821305");
+const head = Bricolage_Grotesque({ subsets: ['latin'], variable: '--f-head' });
+const body = DM_Sans({ subsets: ['latin'], variable: '--f-body' });
+
+/* ---------- details (edit here) ---------- */
+const PHONE = '6203340945'; // shown as 06203 340945; confirm this is the number you want customers to call
+const SHOP = {
+  front: '/images/shop_building_front_image_portrait_size_skart.jpeg',
+  team: '/images/all_working_in_office_skart.jpeg',
+  explain: '/images/explaining_design_to_customer_skart.jpeg',
+  inside: '/images/inside_office_skart.jpeg',
+};
+const ADDRESS = 'Station Road, near Chuna Bhatta, Jakhi Bigha, Dehri On Sone, Bihar 821305';
+const MAP = 'https://www.google.com/maps?q=SK+Art+Chuna+Bhatta+Station+Road+Dehri+On+Sone&output=embed';
+
+/* Open-licence (Creative Commons) photos via LoremFlickr by keyword. Swap `kw` or put your own /images/... path in `img`. */
+const stock = (kw, n) => `https://loremflickr.com/800/640/${kw}?lock=${n}`;
 
 const SERVICES = [
-  { n: "01", t: "Flex Printing", d: "Dukaan ke board, hoarding, event ke backdrop aur banner. Tez colour, dhoop-barish mein bhi pakka.", c: "cyan" },
-  { n: "02", t: "Visiting / Business Card", d: "Matte, gloss, spot-UV ya textured. Aisa card jo log phenkein nahi, sambhal ke rakhein.", c: "magenta" },
-  { n: "03", t: "Creative Design", d: "Logo, branding, poster aur layout. Aapke business ke liye bilkul scratch se.", c: "yellow" },
-  { n: "04", t: "Vinyl aur Sticker", d: "Cut sticker, label, glow-sign vinyl aur gaadi ki branding.", c: "key" },
-  { n: "05", t: "Shaadi aur Invitation Card", d: "Shaadi, puja ya kisi bhi function ka card, finishing aisi ki dekhte hi pasand aaye.", c: "magenta" },
-  { n: "06", t: "Brochure aur Pamphlet", d: "Catalogue, leaflet aur handbill. 50 copy se lekar bulk tak, sab chalta hai.", c: "cyan" },
-  { n: "07", t: "Letterhead aur Bill Book", d: "Bill book, challan, envelope, file aur poori office stationery ek hi jagah.", c: "yellow" },
-  { n: "08", t: "ID Card aur Standee", d: "Staff aur school ke ID card, roll-up standee aur display stand.", c: "key" },
-  { n: "09", t: "Custom Gifts", d: "Mug, T-shirt, cap, photo frame. Apni photo ya naam ke saath, personalised.", c: "cyan" },
+  {
+    id: 'flex', no: '01', title: 'Flex Printing', hi: 'फ्लेक्स प्रिंटिंग', span: 'wide', img: stock('billboard,signboard', 11),
+    note: 'Shop boards, hoardings and banners that make your business easy to spot.',
+    items: ['Flex Board Printing', 'Vinyl Printing', 'Retro Printing', 'One Way Printing', 'Glow Shine Board', 'Black Back Printing', 'Transparent Sticker']
+  },
+  {
+    id: 'uv', no: '02', title: 'UV Printing', hi: 'यूवी प्रिंटिंग', span: 'wide', img: stock('printing,colorful', 22),
+    note: 'Colour printing straight onto acrylic, fabric, canvas, sunboard and more.',
+    items: ['Fabric Light Board', 'Acrylic UV Printing', 'Fabric UV Printing', 'Sunboard UV Printing', 'Translight Printing', 'Wallpaper Printing', 'Canvas Printing']
+  },
+  {
+    id: 'cnc', no: '03', title: 'CNC Cutting', hi: 'सीएनसी कटिंग', span: '', img: stock('woodwork,router', 33),
+    note: 'Cutting for jali, panels and décor work.',
+    items: ['MDF Cutting', 'Jali Cutting', 'HDMR Cutting', 'WPC Cutting', 'HL Sheet Cutting']
+  },
+  {
+    id: 'laser', no: '04', title: 'Laser Cutting', hi: 'लेज़र कटिंग', span: '', img: stock('laser,engraving', 44),
+    note: 'Neat cutting for letters, signs and light boards.',
+    items: ['Acrylic Cutting', '3D Letters', '2D Light Board', 'Metal Letter Light Board']
+  },
+  {
+    id: 'marble', no: '05', title: 'Marble & Granite', hi: 'मार्बल राइटिंग', span: '', img: stock('marble,engraving', 55),
+    note: 'Writing and jali work on marble and granite.',
+    items: ['Marble Writing', 'Granite Writing', 'Granite Jali', 'Marble Jali']
+  },
+  {
+    id: 'digital', no: '06', title: 'Digital Printing', hi: 'डिजिटल प्रिंट', span: 'wide', img: stock('stationery,business,card', 66),
+    note: 'Visiting cards, stickers, labels and sheets for everyday jobs.',
+    items: ['12×18 Printing', 'Sticker Sheet', 'Vinyl Sheet', 'Texture Paper', 'Label Sticker', 'Visiting Card']
+  },
+  {
+    id: 'cert', no: '07', title: 'Certificates & ID Cards', hi: 'सर्टिफिकेट / आईडी', span: '', img: stock('certificate,award', 77),
+    note: 'For schools, institutes and events.',
+    items: ['Certificates', 'School ID Cards', 'Lanyards']
+  },
+  {
+    id: 'plotter', no: '08', title: 'Plotter Cutting', hi: 'प्लॉटर कटिंग', span: 'wide', img: stock('sticker,vinyl,cutting', 88),
+    note: 'Sticker, radium and vinyl cutting.',
+    items: ['Sticker Cutting', 'Radium Cutting', 'Vinyl Cutting', 'Retro Printing & Cutting']
+  },
 ];
 
-const CLIENTS = [
-  { t: "Sarkari Vibhag", d: "Notice, banner, form aur campaign ka saman, tender ke time par taiyaar." },
-  { t: "City Cart", d: "Badhte hue retail brand ke liye branding aur print ka poora kaam." },
-  { t: "Premium Clients", d: "Wo brands jinhe colour mein ek-ek shade ki accuracy aur perfect finish chahiye." },
-];
+const MARQUEE = SERVICES.flatMap((c) => c.items).slice(0, 18);
 
 const STEPS = [
-  { t: "Bataiye", d: "Kya chahiye, kitni size, kitni quantity aur kab tak. Bas itna bata dijiye." },
-  { t: "Design", d: "Hamare designer artwork banate hain. Aapki apni file ho to wo bhi chalegi." },
-  { t: "Proof", d: "Print se pehle colour aur layout aap dekh kar pass karte hain." },
-  { t: "Print", d: "Achhi machine aur achhe material par pakka print." },
-  { t: "Delivery", d: "Dehri mein dukaan se utha lein, ya aapki site par pahuncha denge." },
+  ['Tell us what you need', 'Walk in, call or WhatsApp. Size, material, where it will go – a rough idea is enough.'],
+  ['We design it with you', 'We prepare the design, show it to you, and make changes until you are happy – before anything is printed.'],
+  ['Print or cut', 'Your job goes on the right machine – flex, UV, laser, CNC or plotter – and is finished properly.'],
+  ['Collect your order', 'Pick it up from the shop, ready to use.'],
 ];
 
-const MARQUEE = [
-  "Flex Printing", "Visiting Card", "Design", "Vinyl", "Banner", "Shaadi Card",
-  "Brochure", "Sticker", "ID Card", "Hoarding", "Letterhead", "Standee",
+const REVIEWS = [
+  ['Chhotu Nishad', 'Best quality product.'],
+  ['Aditya Sharma', 'Best in printing services.'],
 ];
 
-/* ------------------------------------------------------------------ */
-/*  Small helpers                                                      */
-/* ------------------------------------------------------------------ */
-function Reveal({ children, delay = 0, className = "" }) {
-  const ref = useRef(null);
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setShow(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.15 }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
+/* ---------- tiny helpers ---------- */
+const I = {
+  phone: 'M6.6 10.8a15 15 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11 11 0 003.5.56 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.2.2 2.4.56 3.5a1 1 0 01-.25 1z',
+  pin: 'M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z',
+  clock: 'M12 2a10 10 0 100 20 10 10 0 000-20zm1 5h-2v6l5 3 1-1.7-4-2.3z',
+  star: 'M12 2l3 6.9 7.5.7-5.7 5 1.7 7.4L12 18l-6.5 4 1.7-7.4-5.7-5 7.5-.7z',
+  wa: 'M12 2a10 10 0 00-8.7 14.9L2 22l5.2-1.4A10 10 0 1012 2zm-3.2 5.5c.3 0 .5 0 .7.5l.8 1.900c.1.2 0 .4-.1.6l-.5.7c.5 1 1.400 1.900 2.500 2.500l.7-.8c.2-.2.4-.2.6-.1l1.900.9c.2.1.3.2.3.4 0 .6-.5 1.500-1.300 1.700-1 .3-2.700 0-4.700-1.600-1.700-1.300-2.700-3-2.900-4.100-.1-1 .6-2.100 1.200-2.100z',
+  arrow: 'M5 12h14m-6-6l6 6-6 6',
+};
+const Ic = ({ d, size = 18, stroke }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden fill={stroke ? 'none' : 'currentColor'} stroke={stroke ? 'currentColor' : 'none'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+);
+
+const Reveal = ({ children, delay = 0, className, y = 28 }) => (
+  <motion.div className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] }}>
+    {children}
+  </motion.div>
+);
+
+function Img({ src, alt, className = '' }) {
+  const [bad, setBad] = useState(false);
+  if (bad) return <div className={`${className} ${s.ph}`} role="img" aria-label={alt} />;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} className={className} loading="lazy" onError={() => setBad(true)} />;
+}
+
+function Tilt({ children, className }) {
+  const x = useMotionValue(0), y = useMotionValue(0);
+  const spring = { stiffness: 180, damping: 18 };
+  const rx = useSpring(useTransform(y, [-0.5, 0.5], [6, -6]), spring);
+  const ry = useSpring(useTransform(x, [-0.5, 0.5], [-6, 6]), spring);
   return (
-    <div
-      ref={ref}
-      className={`reveal ${show ? "in" : ""} ${className}`}
-      style={{ transitionDelay: `${delay}ms` }}
+    <motion.div
+      className={className}
+      style={{ rotateX: rx, rotateY: ry, transformPerspective: 900 }}
+      onMouseMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        x.set((e.clientX - r.left) / r.width - 0.5);
+        y.set((e.clientY - r.top) / r.height - 0.5);
+      }}
+      onMouseLeave={() => { x.set(0); y.set(0); }}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }
 
-function RegMark({ className = "" }) {
+/* ---------- sections ---------- */
+function Nav() {
+  const [open, setOpen] = useState(false);
+  const links = [['Services', '#services'], ['How it works', '#process'], ['The shop', '#shop'], ['Get a quote', '#quote']];
   return (
-    <svg className={`regmark ${className}`} viewBox="0 0 60 60" aria-hidden="true">
-      <circle cx="30" cy="30" r="14" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="30" cy="30" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M30 2v56M2 30h56" stroke="currentColor" strokeWidth="1.5" />
-    </svg>
+    <header className={s.nav}>
+      <a href="#top" className={s.logo}>
+        <span className={s.dots}><i /><i /><i /></span>SK Art
+      </a>
+      <nav className={`${s.links} ${open ? s.open : ''}`}>
+        {links.map(([t, h]) => <a key={h} href={h} onClick={() => setOpen(false)}>{t}</a>)}
+      </nav>
+      <a className={s.callBtn} href={`tel:+91${PHONE}`}><Ic d={I.phone} size={16} /> Call</a>
+      <button className={s.burger} aria-label="Menu" onClick={() => setOpen(!open)}><span /><span /></button>
+    </header>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Page                                                               */
-/* ------------------------------------------------------------------ */
-export default function Page() {
-  const [progress, setProgress] = useState(0);
-  const [scrolled, setScrolled] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const heroRef = useRef(null);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const h = document.documentElement;
-      const max = h.scrollHeight - h.clientHeight;
-      setProgress(max > 0 ? (h.scrollTop / max) * 100 : 0);
-      setScrolled(h.scrollTop > 30);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // Soft parallax of the CMYK blobs following the pointer
-  useEffect(() => {
-    const el = heroRef.current;
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
-    const move = (e) => {
-      const r = el.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      el.style.setProperty("--px", x.toFixed(3));
-      el.style.setProperty("--py", y.toFixed(3));
-    };
-    el.addEventListener("pointermove", move);
-    return () => el.removeEventListener("pointermove", move);
-  }, []);
-
+function Hero() {
+  const words = ['Shop', 'boards', 'to', 'visiting', 'cards,'];
   return (
-    <main className={`${body.className} sk`}>
-      <style>{css}</style>
-
-      <div className="progress" style={{ width: `${progress}%` }} />
-
-      {/* NAV */}
-      <header className={`nav ${scrolled ? "nav-s" : ""}`}>
-        <a href="#top" className="logo">
-          <span className={display.className}>SK</span>
-          <i className="dot c" /><i className="dot m" /><i className="dot y" />
-          <span className={`${display.className} logo-art`}>Art</span>
-        </a>
-        <nav className={`links ${menu ? "open" : ""}`} onClick={() => setMenu(false)}>
-          <a href="#services">Services</a>
-          <a href="#clients">Hamare Clients</a>
-          <a href="#process">Kaise Kaam Hota Hai</a>
-          <a href="#contact" className="btn-sm">Quote lein</a>
-        </nav>
-        <button className="burger" aria-label="Menu" onClick={() => setMenu(!menu)}>
-          <span /><span />
-        </button>
-      </header>
-
-      {/* HERO */}
-      <section id="top" className="hero" ref={heroRef}>
-        <div className="halftone" />
-        <div className="blob b-c" />
-        <div className="blob b-m" />
-        <div className="blob b-y" />
-        <RegMark className="rm rm1" />
-        <RegMark className="rm rm2" />
-
-        <div className="hero-inner">
-          <p className="tag">Digital Art &amp; Printing · Dehri, Bihar</p>
-          <h1 className={`${display.className} headline`}>
-            <span className="line">
-              <span className="word" data-t="Aapka idea,">Aapka idea,</span>
-            </span>
-            <span className="line">
-              <span className="word ink" data-t="hum chhapenge.">hum chhapenge.</span>
-            </span>
-          </h1>
-          <p className="lead">
-            Ek visiting card se lekar bade hoarding tak, SK Art design bhi karta hai aur print
-            bhi, bilkul sahi colour ke saath. Sarkari daftar aur premium brands ka bharosa.
-          </p>
-          <div className="cta">
-            <a href="#contact" className="btn">Apna kaam shuru karein <span>→</span></a>
-            <a href="#services" className="btn ghost">Hamari services dekhein</a>
-          </div>
-        </div>
-
-        <div className="swatches" aria-hidden="true">
-          <i className="sw c" /><i className="sw m" /><i className="sw y" /><i className="sw k" />
-        </div>
-      </section>
-
-      {/* MARQUEE */}
-      <div className="marquee" aria-hidden="true">
-        <div className="track">
-          {[...MARQUEE, ...MARQUEE].map((m, i) => (
-            <span key={i} className={display.className}>
-              {m}<b>✺</b>
-            </span>
+    <section id="top" className={s.hero}>
+      <div className={s.heroText}>
+        <Reveal><span className={s.tag}><b /> Printing &amp; signage · Dehri On Sone</span></Reveal>
+        <h1>
+          {words.map((w, i) => (
+            <motion.span key={w} className={s.word} initial={{ y: '100%' }} animate={{ y: 0 }} transition={{ duration: 0.7, delay: 0.1 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}>{w}&nbsp;</motion.span>
           ))}
-        </div>
+          <br />
+          <motion.em className={s.hl} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.6, duration: 0.6 }}>all under one roof.</motion.em>
+        </h1>
+        <Reveal delay={0.4}>
+          <p className={s.lead}>Flex, UV, laser, CNC and marble work, plus digital printing for cards, stickers and certificates. Visit us on Station Road, near Chuna Bhatta, Dehri On Sone.</p>
+          <div className={s.cta}>
+            <a href="#quote" className={s.btn}>Get a quote <Ic d={I.arrow} stroke /></a>
+            <a href={`tel:+91${PHONE}`} className={s.btnGhost}><Ic d={I.phone} size={16} /> 06203 340945</a>
+          </div>
+        </Reveal>
       </div>
 
-      {/* SERVICES */}
-      <section id="services" className="sec">
-        <Reveal>
-          <p className="eyebrow">Hum kya karte hain</p>
-          <h2 className={`${display.className} h2`}>
-            Har tarah ki printing, <em>ek hi chhat ke neeche.</em>
-          </h2>
-          <p className="sub">
-            Jo chahiye wo list mein nahi hai? Poochhiye zaroor. Jo bhi design aur print ho sakta
-            hai, wo hum shayad pehle se hi karte hain.
-          </p>
-        </Reveal>
+      <div className={s.heroArt}>
+        <motion.div className={s.frame} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
+          <Img src={SHOP.front} alt="SK Art shop front on Station Road, Dehri" className={s.frontImg} />
+        </motion.div>
+        <motion.div className={`${s.float} ${s.f1}`} animate={{ y: [0, -6, 0] }} transition={{ repeat: Infinity, duration: 4 }}>
+          <Ic d={I.pin} size={16} /> Station Road, Chuna Bhatta
+        </motion.div>
+        <motion.div className={`${s.float} ${s.f2}`} animate={{ y: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 5 }}>
+          Design + print, one place
+        </motion.div>
+      </div>
+    </section>
+  );
+}
 
-        <div className="grid">
-          {SERVICES.map((s, i) => (
-            <Reveal key={s.n} delay={(i % 3) * 90}>
-              <article className={`card ${s.c}`}>
-                <span className={`num ${display.className}`}>{s.n}</span>
-                <h3 className={display.className}>{s.t}</h3>
-                <p>{s.d}</p>
-                <span className="arrow">↗</span>
-              </article>
-            </Reveal>
+const Marquee = () => (
+  <div className={s.marquee} aria-hidden>
+    <div className={s.track}>
+      {[...MARQUEE, ...MARQUEE].map((t, i) => <span key={i}>{t}<i /></span>)}
+    </div>
+  </div>
+);
+
+function Services() {
+  return (
+    <section id="services" className={s.sec}>
+      <Reveal className={s.secHead}>
+        <span className={s.kicker}>What we do</span>
+        <h2>Printing for every need, big or small.</h2>
+        <p>Flex, acrylic, wood, stone or paper – whatever the surface, we have the machine for it.</p>
+      </Reveal>
+      <div className={s.grid}>
+        {SERVICES.map((c, i) => (
+          <Reveal key={c.id} delay={(i % 3) * 0.08} className={c.span ? s.wide : ''}>
+            <Tilt className={s.card}>
+              <div className={s.cardImg}>
+                <Img src={c.img} alt={`${c.title} work`} />
+                <span className={s.no}>{c.no}</span>
+              </div>
+              <div className={s.cardBody}>
+                <h3>{c.title} <small>{c.hi}</small></h3>
+                <p>{c.note}</p>
+                <ul>{c.items.map((t) => <li key={t}>{t}</li>)}</ul>
+              </div>
+            </Tilt>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const Process = () => (
+  <section id="process" className={`${s.sec} ${s.dark}`}>
+    <Reveal className={s.secHead}>
+      <span className={s.kicker}>How it works</span>
+      <h2>Simple from start to finish.</h2>
+    </Reveal>
+    <ol className={s.steps}>
+      {STEPS.map(([t, d], i) => (
+        <Reveal key={t} delay={i * 0.1}>
+          <li><span>{i + 1}</span><h3>{t}</h3><p>{d}</p></li>
+        </Reveal>
+      ))}
+    </ol>
+  </section>
+);
+
+const Shop = () => (
+  <section id="shop" className={s.sec}>
+    <div className={s.shopWrap}>
+      <Reveal className={s.shopText}>
+        <span className={s.kicker}>The shop</span>
+        <h2>Come in and see it for yourself.</h2>
+        <p>We are a local team on Station Road. Talk to us directly, see your design on screen, and change anything you like before it goes to print.</p>
+        <p>Not sure about size or material? Come by and we will help you choose.</p>
+        <div className={s.rating}>
+          {REVIEWS.map(([n, q]) => (
+            <blockquote key={n}>
+              <div className={s.stars}>{'★★★★★'}</div>
+              “{q}”<cite>{n} · Google review</cite>
+            </blockquote>
           ))}
         </div>
-      </section>
+      </Reveal>
+      <div className={s.gallery}>
+        {[[SHOP.explain, 'Explaining a design to a customer', s.g1], [SHOP.team, 'The SK Art team at work', s.g2], [SHOP.inside, 'Inside the SK Art office', s.g3]].map(([src, alt, cls], i) => (
+          <Reveal key={alt} delay={i * 0.1} className={cls}>
+            <motion.figure whileHover={{ scale: 1.03, rotate: i % 2 ? 1 : -1 }}>
+              <Img src={src} alt={alt} />
+              <figcaption>{alt}</figcaption>
+            </motion.figure>
+          </Reveal>
+        ))}
+      </div>
+    </div>
+  </section>
+);
 
-      {/* CLIENTS */}
-      <section id="clients" className="sec dark">
-        <div className="halftone dim" />
-        <Reveal>
-          <p className="eyebrow light">Inka bharosa</p>
-          <h2 className={`${display.className} h2 light`}>
-            Kaam aisa jo <em>pehli baar mein hi sahi ho.</em>
-          </h2>
-        </Reveal>
-        <div className="clients">
-          {CLIENTS.map((c, i) => (
-            <Reveal key={c.t} delay={i * 120}>
-              <div className="client">
-                <span className="tick">✓</span>
-                <h3 className={display.className}>{c.t}</h3>
-                <p>{c.d}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+function Quote() {
+  const [f, setF] = useState({ name: '', need: SERVICES[0].title, note: '' });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const send = (e) => {
+    e.preventDefault();
+    const msg = `नमस्ते SK Art, मेरा नाम ${f.name || 'ग्राहक'} है।\nमुझे *${f.need}* का काम करवाना है।${f.note ? `\nविवरण: ${f.note}` : ''}`;
+    window.open(`https://wa.me/91${PHONE}?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+  return (
+    <section id="quote" className={`${s.sec} ${s.visit}`}>
+      <Reveal className={s.formCard}>
+        <span className={s.kicker}>Get a quote</span>
+        <h2>Tell us what you need.</h2>
+        <form onSubmit={send}>
+          <label>Your name<input value={f.name} onChange={set('name')} placeholder="e.g. Rahul Kumar" /></label>
+          <label>What do you need?
+            <select value={f.need} onChange={set('need')}>{SERVICES.map((c) => <option key={c.id}>{c.title}</option>)}</select>
+          </label>
+          <label>Size / details<textarea rows="3" value={f.note} onChange={set('note')} placeholder="e.g. 10×4 ft flex board for my shop" /></label>
+          <button className={s.btn}><Ic d={I.wa} size={18} /> Send on WhatsApp</button>
+          <small>This opens WhatsApp with your message ready. Nothing is stored on this site.</small>
+        </form>
+      </Reveal>
 
-      {/* PROCESS */}
-      <section id="process" className="sec">
-        <Reveal>
-          <p className="eyebrow">Kaise kaam hota hai</p>
-          <h2 className={`${display.className} h2`}>
-            Idea se <em>aapke haath tak.</em>
-          </h2>
-        </Reveal>
-        <ol className="steps">
-          {STEPS.map((s, i) => (
-            <Reveal key={s.t} delay={i * 100}>
-              <li className="step">
-                <span className={`bubble ${display.className}`}>{i + 1}</span>
-                <div>
-                  <h3 className={display.className}>{s.t}</h3>
-                  <p>{s.d}</p>
-                </div>
-              </li>
-            </Reveal>
-          ))}
-        </ol>
-      </section>
+      <Reveal delay={0.1} className={s.info}>
+        <h3>Visit us</h3>
+        <p><Ic d={I.pin} /> {ADDRESS}</p>
+        <p><Ic d={I.clock} /> Opens 9:00 AM · Closes 9:00 PM</p>
+        <p><Ic d={I.phone} /> <a href={`tel:+91${PHONE}`}>06203 340945</a></p>
+        <iframe title="SK Art on Google Maps" src={MAP} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+        <a className={s.btnGhost} target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query=SK+Art+Chuna+Bhatta+Dehri+On+Sone">Open in Google Maps <Ic d={I.arrow} stroke size={16} /></a>
+      </Reveal>
+    </section>
+  );
+}
 
-      {/* CONTACT */}
-      <section id="contact" className="sec contact">
-        <Reveal>
-          <div className="contact-box">
-            <div>
-              <p className="eyebrow">Milne aayein ya call karein</p>
-              <h2 className={`${display.className} h2`}>
-                Chaliye kuch banate hain, <em>jo chhapne layak ho.</em>
-              </h2>
-              <address>
-                <strong>SK Art</strong>
-                <br />
-                {ADDRESS}
-              </address>
-              <p className="phone">{PHONE_DISPLAY}</p>
-              <div className="cta">
-                <a
-                  className="btn"
-                  href={`https://wa.me/${PHONE_WA}?text=${encodeURIComponent("Namaste SK Art, mujhe printing ka quote chahiye.")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  WhatsApp karein <span>→</span>
-                </a>
-                <a className="btn ghost" href={MAPS_URL} target="_blank" rel="noreferrer">
-                  Maps mein dekhein
-                </a>
-              </div>
-            </div>
-            <div className="stamp" aria-hidden="true">
-              <RegMark className="rm-big" />
-              <span className={display.className}>SK<br />Art</span>
-            </div>
-          </div>
-        </Reveal>
-      </section>
+const Footer = () => (
+  <footer className={s.footer}>
+    <div className={s.big}>SK Art</div>
+    <p>Flex · UV · CNC · Laser · Marble · Digital · Plotter<br />{ADDRESS}</p>
+    <small>© {new Date().getFullYear()} SK Art, Dehri On Sone. All rights reserved.</small>
+  </footer>
+);
 
-      <footer className="foot">
-        <span>© {new Date().getFullYear()} SK Art · Digital Art &amp; Printing Services, Dehri</span>
-        <span className="mini"><i className="dot c" /><i className="dot m" /><i className="dot y" /><i className="dot k" /></span>
-      </footer>
+export default function Page() {
+  const { scrollYProgress } = useScroll();
+  const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+  return (
+    <main className={`${s.root} ${head.variable} ${body.variable}`}>
+      <motion.div className={s.progress} style={{ scaleX: bar }} />
+      <Nav />
+      <Hero />
+      <Marquee />
+      <Services />
+      <Process />
+      <Shop />
+      <Quote />
+      <Footer />
+      <a className={s.waFloat} href={`https://wa.me/91${PHONE}`} target="_blank" rel="noreferrer" aria-label="Chat on WhatsApp"><Ic d={I.wa} size={26} /></a>
     </main>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/*  Styles                                                             */
-/* ------------------------------------------------------------------ */
-const css = `
-:root{
-  --paper:#fbf8f1; --ink:#14141a; --muted:#5d5d68;
-  --c:#00aeef; --m:#ec008c; --y:#ffd800; --k:#14141a;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:#fbf8f1}
-.sk{background:var(--paper);color:var(--ink);overflow-x:hidden;line-height:1.55}
-a{color:inherit;text-decoration:none}
-em{font-style:normal;background:linear-gradient(transparent 62%,var(--y) 62%,var(--y) 92%,transparent 92%)}
-
-.progress{position:fixed;top:0;left:0;height:4px;z-index:100;
-  background:linear-gradient(90deg,var(--c),var(--m),var(--y),var(--k))}
-
-/* NAV */
-.nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
-  padding:18px clamp(18px,5vw,56px);transition:.3s}
-.nav-s{background:rgba(251,248,241,.88);backdrop-filter:blur(10px);padding-top:12px;padding-bottom:12px;
-  box-shadow:0 1px 0 rgba(20,20,26,.08)}
-.logo{display:flex;align-items:center;gap:4px;font-size:1.6rem;font-weight:800;letter-spacing:-.03em}
-.logo-art{margin-left:2px}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%}
-.dot.c{background:var(--c)}.dot.m{background:var(--m);margin-left:-3px;mix-blend-mode:multiply}
-.dot.y{background:var(--y);margin-left:-3px;mix-blend-mode:multiply}.dot.k{background:var(--k)}
-.links{display:flex;align-items:center;gap:28px;font-weight:500}
-.links a:not(.btn-sm){position:relative}
-.links a:not(.btn-sm)::after{content:"";position:absolute;left:0;bottom:-4px;height:2px;width:0;background:var(--m);transition:.3s}
-.links a:not(.btn-sm):hover::after{width:100%}
-.btn-sm{background:var(--ink);color:#fff;padding:9px 18px;border-radius:99px;transition:.25s}
-.btn-sm:hover{background:var(--m);transform:translateY(-2px)}
-.burger{display:none;background:none;border:0;width:36px;height:36px;position:relative;cursor:pointer}
-.burger span{position:absolute;left:6px;right:6px;height:2px;background:var(--ink);transition:.3s}
-.burger span:first-child{top:13px}.burger span:last-child{top:21px}
-
-/* HERO */
-.hero{position:relative;min-height:100svh;display:flex;align-items:center;padding:120px clamp(18px,5vw,56px) 80px;overflow:hidden;
-  --px:0;--py:0}
-.halftone{position:absolute;inset:0;pointer-events:none;
-  background-image:radial-gradient(circle,rgba(20,20,26,.16) 1.4px,transparent 1.6px);
-  background-size:16px 16px;
-  -webkit-mask-image:radial-gradient(ellipse at 85% 20%,#000,transparent 65%);
-  mask-image:radial-gradient(ellipse at 85% 20%,#000,transparent 65%)}
-.blob{position:absolute;border-radius:50%;mix-blend-mode:multiply;opacity:.88;
-  transition:transform .4s cubic-bezier(.2,.8,.2,1);animation:float 9s ease-in-out infinite}
-.b-c{width:min(46vw,460px);height:min(46vw,460px);background:var(--c);right:14%;top:12%;
-  transform:translate(calc(var(--px)*40px),calc(var(--py)*40px))}
-.b-m{width:min(38vw,380px);height:min(38vw,380px);background:var(--m);right:4%;top:30%;animation-delay:-3s;
-  transform:translate(calc(var(--px)*-30px),calc(var(--py)*30px))}
-.b-y{width:min(32vw,320px);height:min(32vw,320px);background:var(--y);right:20%;top:44%;animation-delay:-6s;
-  transform:translate(calc(var(--px)*25px),calc(var(--py)*-35px))}
-@keyframes float{0%,100%{margin-top:0}50%{margin-top:-18px}}
-.regmark{position:absolute;color:var(--ink);opacity:.5;width:60px;height:60px}
-.rm1{left:clamp(18px,5vw,56px);bottom:36px;animation:spin 24s linear infinite}
-.rm2{right:clamp(18px,5vw,56px);top:100px;animation:spin 30s linear infinite reverse}
-@keyframes spin{to{transform:rotate(360deg)}}
-
-.hero-inner{position:relative;z-index:2;max-width:760px}
-.tag{display:inline-block;font-size:.85rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
-  padding:6px 14px;border:1.5px solid var(--ink);border-radius:99px;margin-bottom:26px;
-  animation:rise .8s .1s both}
-.headline{font-size:clamp(2.8rem,9vw,7rem);line-height:.98;letter-spacing:-.04em;font-weight:800}
-.line{display:block;overflow:visible}
-.word{position:relative;display:inline-block;color:var(--ink);animation:rise .9s .25s both}
-.line:nth-child(2) .word{animation-delay:.4s}
-.word.ink{color:var(--ink)}
-/* mis-registered print layers that snap into register */
-.word::before,.word::after{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;mix-blend-mode:multiply;pointer-events:none}
-.word::before{color:var(--c);animation:regC 1.6s .9s cubic-bezier(.2,.9,.2,1) both}
-.word::after{color:var(--m);animation:regM 1.6s .9s cubic-bezier(.2,.9,.2,1) both}
-@keyframes regC{from{transform:translate(-14px,-8px)}to{transform:translate(-3px,-2px)}}
-@keyframes regM{from{transform:translate(14px,8px)}to{transform:translate(3px,2px)}}
-.lead{margin:28px 0 34px;font-size:clamp(1.05rem,2vw,1.28rem);color:var(--muted);max-width:560px;animation:rise .9s .6s both}
-.cta{display:flex;gap:14px;flex-wrap:wrap;animation:rise .9s .75s both}
-.btn{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:15px 26px;border-radius:99px;
-  font-weight:700;border:2px solid var(--ink);transition:.25s}
-.btn span{transition:.25s}
-.btn:hover{background:var(--m);border-color:var(--m);transform:translateY(-3px);box-shadow:0 10px 0 -4px var(--ink)}
-.btn:hover span{transform:translateX(5px)}
-.btn.ghost{background:transparent;color:var(--ink)}
-.btn.ghost:hover{background:var(--y);border-color:var(--ink);color:var(--ink)}
-@keyframes rise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-
-.swatches{position:absolute;left:clamp(18px,5vw,56px);bottom:36px;display:none}
-
-/* MARQUEE */
-.marquee{background:var(--ink);color:var(--paper);overflow:hidden;padding:16px 0;transform:rotate(-1.2deg);margin:-14px -2vw 0;position:relative;z-index:3}
-.track{display:flex;width:max-content;animation:scroll 32s linear infinite}
-.marquee:hover .track{animation-play-state:paused}
-.track span{font-size:1.5rem;font-weight:600;padding:0 22px;white-space:nowrap}
-.track b{margin-left:44px;color:var(--y)}
-.track span:nth-child(3n) b{color:var(--m)}.track span:nth-child(3n+1) b{color:var(--c)}
-@keyframes scroll{to{transform:translateX(-50%)}}
-
-/* SECTIONS */
-.sec{position:relative;padding:clamp(70px,10vw,130px) clamp(18px,5vw,56px);max-width:1280px;margin:0 auto}
-.eyebrow{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:.8rem;color:var(--m);margin-bottom:14px}
-.eyebrow.light{color:var(--y)}
-.h2{font-size:clamp(2rem,5vw,3.8rem);line-height:1.05;letter-spacing:-.03em;font-weight:800;max-width:820px}
-.h2.light{color:var(--paper)}
-.sub{margin-top:18px;color:var(--muted);max-width:560px;font-size:1.08rem}
-
-/* reveal */
-.reveal{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
-.reveal.in{opacity:1;transform:none}
-
-/* CARDS */
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:56px}
-.card{position:relative;height:100%;background:#fff;border:2px solid var(--ink);border-radius:22px;padding:28px 26px 30px;
-  overflow:hidden;transition:transform .3s,box-shadow .3s;isolation:isolate}
-.card::before{content:"";position:absolute;inset:0;z-index:-1;transform:translateY(101%);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
-.card.cyan::before{background:var(--c)}.card.magenta::before{background:var(--m)}
-.card.yellow::before{background:var(--y)}.card.key::before{background:var(--ink)}
-.card:hover{transform:translateY(-6px);box-shadow:8px 8px 0 var(--ink)}
-.card:hover::before{transform:none}
-.card.key:hover h3,.card.key:hover p,.card.key:hover .num,.card.key:hover .arrow{color:var(--paper)}
-.card.magenta:hover h3,.card.magenta:hover p,.card.magenta:hover .num,.card.magenta:hover .arrow{color:#fff}
-.num{display:block;font-size:.95rem;font-weight:800;color:var(--muted);margin-bottom:34px;transition:.3s}
-.card h3{font-size:1.45rem;letter-spacing:-.02em;margin-bottom:10px;transition:.3s}
-.card p{color:var(--muted);transition:.3s;font-size:.98rem}
-.arrow{position:absolute;right:22px;top:20px;font-size:1.4rem;transition:.3s}
-.card:hover .arrow{transform:translate(4px,-4px)}
-
-/* CLIENTS */
-.dark{max-width:none;background:var(--ink);color:var(--paper);overflow:hidden}
-.dark>*{position:relative;max-width:1168px;margin-left:auto;margin-right:auto}
-.dark .halftone.dim{position:absolute;max-width:none;inset:0;opacity:.35;
-  background-image:radial-gradient(circle,rgba(255,255,255,.25) 1.4px,transparent 1.6px);
-  -webkit-mask-image:radial-gradient(ellipse at 10% 90%,#000,transparent 65%);
-  mask-image:radial-gradient(ellipse at 10% 90%,#000,transparent 65%)}
-.clients{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:52px}
-.client{height:100%;border:1.5px solid rgba(251,248,241,.25);border-radius:22px;padding:30px;transition:.3s;background:rgba(255,255,255,.03)}
-.client:hover{border-color:var(--y);transform:translateY(-5px);background:rgba(255,216,0,.06)}
-.tick{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--y);color:var(--ink);font-weight:800;margin-bottom:22px}
-.client h3{font-size:1.4rem;margin-bottom:8px;letter-spacing:-.02em}
-.client p{color:rgba(251,248,241,.7)}
-
-/* PROCESS */
-.steps{list-style:none;margin-top:56px;position:relative;display:grid;gap:6px;max-width:720px}
-.steps::before{content:"";position:absolute;left:25px;top:20px;bottom:20px;width:2px;
-  background:linear-gradient(var(--c),var(--m),var(--y),var(--k))}
-.step{display:flex;gap:22px;align-items:flex-start;padding:14px 0;list-style:none}
-.bubble{flex:none;position:relative;z-index:1;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
-  background:var(--paper);border:2px solid var(--ink);font-weight:800;font-size:1.2rem;transition:.3s}
-.step:hover .bubble{background:var(--y);transform:scale(1.12) rotate(-6deg)}
-.step h3{font-size:1.35rem;letter-spacing:-.02em}
-.step p{color:var(--muted)}
-
-/* CONTACT */
-.contact-box{display:grid;grid-template-columns:1.4fr .8fr;gap:30px;align-items:center;background:#fff;border:2px solid var(--ink);
-  border-radius:30px;padding:clamp(26px,5vw,60px);box-shadow:10px 10px 0 var(--ink);position:relative;overflow:hidden}
-address{font-style:normal;margin:26px 0 8px;font-size:1.1rem}
-.phone{font-weight:700;font-size:1.3rem;margin-bottom:26px}
-.stamp{position:relative;display:grid;place-items:center;aspect-ratio:1;max-width:260px;margin:auto;width:100%}
-.stamp span{position:relative;font-size:2.6rem;line-height:.95;text-align:center;font-weight:800;letter-spacing:-.04em}
-.rm-big{position:absolute;inset:0;width:100%;height:100%;color:var(--m);opacity:.9;animation:spin 20s linear infinite}
-
-.foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
-  padding:28px clamp(18px,5vw,56px);border-top:1px solid rgba(20,20,26,.12);color:var(--muted);font-size:.9rem}
-.mini{display:flex;gap:6px}
-
-/* RESPONSIVE */
-@media (max-width:960px){
-  .grid,.clients{grid-template-columns:repeat(2,1fr)}
-  .contact-box{grid-template-columns:1fr}
-  .stamp{max-width:180px}
-}
-@media (max-width:680px){
-  .burger{display:block}
-  .links{position:fixed;top:0;right:0;height:100svh;width:min(78vw,300px);flex-direction:column;align-items:flex-start;
-    justify-content:center;gap:26px;padding:40px;background:var(--paper);box-shadow:-10px 0 40px rgba(0,0,0,.15);
-    transform:translateX(105%);transition:.4s cubic-bezier(.2,.8,.2,1);font-size:1.4rem}
-  .links.open{transform:none}
-  .grid,.clients{grid-template-columns:1fr}
-  .blob{opacity:.6}
-  .b-c{right:-10%}.b-m{right:-14%}.b-y{right:6%}
-  .marquee{transform:rotate(-2deg)}
-}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  .reveal{opacity:1;transform:none}
-}
-`;
